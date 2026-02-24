@@ -127,19 +127,76 @@ API 接口列表：
 label-02519/
 ├── .gitignore
 ├── README.md
-└── backend/                    # 后端服务
+├── docker-compose.yml
+└── backend/                              # 后端服务
     ├── pom.xml
-    └── src/main/java/com/company/kb/
-        ├── KnowledgeBaseApplication.java
-        ├── common/             # 公共模块（枚举/异常/配置/响应）
-        ├── document/           # 文档模块（CRUD + 向量索引）
-        ├── category/           # 分类模块（树形结构）
-        ├── permission/         # 权限模块（前置过滤）
-        ├── search/             # 搜索模块（统一检索入口）
-        └── ai/                 # AI 能力层
-            ├── spi/            # 抽象接口
-            ├── rag/            # RAG 流程编排
-            └── config/         # 默认实现
+    ├── Dockerfile
+    ├── .dockerignore
+    └── src/main/
+        ├── resources/
+        │   ├── application.yml           # 应用配置
+        │   └── schema.sql                # 数据库初始化脚本
+        └── java/com/company/kb/
+            ├── KnowledgeBaseApplication.java
+            ├── common/                   # 公共模块
+            │   ├── config/
+            │   │   └── MybatisPlusConfig.java
+            │   ├── enums/
+            │   │   ├── DocStatus.java
+            │   │   └── PermissionLevel.java
+            │   ├── exception/
+            │   │   ├── BizException.java
+            │   │   └── GlobalExceptionHandler.java
+            │   └── result/
+            │       └── R.java
+            ├── document/                 # 文档模块（CRUD + 向量索引）
+            │   ├── controller/
+            │   │   └── DocumentController.java
+            │   ├── service/
+            │   │   └── DocumentService.java
+            │   ├── mapper/
+            │   │   └── DocumentMapper.java
+            │   ├── entity/
+            │   │   └── Document.java
+            │   └── dto/
+            │       ├── DocumentRequest.java
+            │       └── DocumentVO.java
+            ├── category/                 # 分类模块（树形结构）
+            │   ├── controller/
+            │   │   └── CategoryController.java
+            │   ├── service/
+            │   │   └── CategoryService.java
+            │   ├── mapper/
+            │   │   └── CategoryMapper.java
+            │   └── entity/
+            │       └── Category.java
+            ├── permission/               # 权限模块（前置过滤）
+            │   ├── service/
+            │   │   └── PermissionService.java
+            │   ├── mapper/
+            │   │   └── PermissionMapper.java
+            │   └── entity/
+            │       └── UserPermission.java
+            ├── search/                   # 搜索模块（统一检索入口）
+            │   ├── controller/
+            │   │   └── SearchController.java
+            │   ├── service/
+            │   │   └── SearchService.java
+            │   └── dto/
+            │       ├── SearchRequest.java
+            │       └── SearchResponse.java
+            └── ai/                       # AI 能力层
+                ├── spi/                  # 抽象接口
+                │   ├── EmbeddingService.java
+                │   ├── LlmService.java
+                │   ├── VectorStore.java
+                │   ├── VectorSearchResult.java
+                │   └── DocumentChunker.java
+                ├── rag/                  # RAG 流程编排
+                │   ├── RagPipeline.java
+                │   └── RagResult.java
+                └── config/              # 默认实现
+                    └── AiDefaultConfig.java
 ```
 
 ## 自测流程
