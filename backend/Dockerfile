@@ -1,12 +1,21 @@
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 COPY pom.xml .
-RUN mvn dependency:go-offline -B
-COPY src ./src
-RUN mvn clean package -DskipTests -B
+COPY kb-spi/pom.xml kb-spi/pom.xml
+COPY kb-ai-default/pom.xml kb-ai-default/pom.xml
+COPY kb-ai-openai/pom.xml kb-ai-openai/pom.xml
+COPY kb-ai-ollama/pom.xml kb-ai-ollama/pom.xml
+COPY kb-app/pom.xml kb-app/pom.xml
+RUN mvn dependency:go-offline -B -pl kb-app -am
+COPY kb-spi/src kb-spi/src
+COPY kb-ai-default/src kb-ai-default/src
+COPY kb-ai-openai/src kb-ai-openai/src
+COPY kb-ai-ollama/src kb-ai-ollama/src
+COPY kb-app/src kb-app/src
+RUN mvn clean package -DskipTests -B -pl kb-app -am
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
+COPY --from=build /app/kb-app/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

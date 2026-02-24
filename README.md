@@ -7,7 +7,7 @@
 只需安装 Docker 和 Docker Compose，一键启动所有服务：
 
 ```bash
-docker-compose up -d
+docker-compose up -d --build
 ```
 
 MySQL 会自动初始化数据库和表结构，后端服务等待 MySQL 就绪后自动启动。
@@ -30,16 +30,16 @@ docker-compose up -d --build
 1. 确保已安装 Java 17+ 和 Maven 3.8+
 2. 创建 MySQL 数据库并执行初始化脚本：
    ```bash
-   mysql -u root -p < backend/src/main/resources/schema.sql
+   mysql -u root -p < backend/kb-app/src/main/resources/schema.sql
    ```
 3. 修改数据库连接配置（按需）：
    ```
-   backend/src/main/resources/application.yml
+   backend/kb-app/src/main/resources/application.yml
    ```
 4. 启动后端服务：
    ```bash
    cd backend
-   mvn spring-boot:run
+   mvn spring-boot:run -pl kb-app
    ```
 
 启动成功后访问：`http://localhost:8080/api`
@@ -50,7 +50,7 @@ docker-compose up -d --build
 |------|------|------|
 | Backend API | 8080 | Spring Boot 后端服务，提供 RESTful API |
 | MySQL | 3306 | 主数据库 |
-| 向量数据库 | - | 默认使用内存实现，可切换 Milvus/Qdrant/PGVector |
+| 向量数据库 | - | 默认使用内存实现，可切换 Milvus/PGVector |
 
 API 接口列表：
 
@@ -67,38 +67,41 @@ API 接口列表：
 | DELETE | `/api/categories/{id}` | 删除分类 |
 | GET | `/api/categories/tree` | 分类树 |
 | GET | `/api/categories` | 分类列表 |
+| GET | `/api/actuator/health` | 健康检查（含向量库状态） |
+| GET | `/api/actuator/prometheus` | Prometheus 指标 |
+| GET | `/api/swagger-ui/index.html` | Swagger API 文档 |
 
 ## 测试账号
 
-| 用户ID | 角色 | 权限级别 | 说明 |
-|--------|------|----------|------|
-| 1 | 管理员 | RESTRICTED（绝密） | 可访问所有文档和分类 |
-| 2 | 普通用户 | INTERNAL（内部） | 仅可访问公开和内部级别文档 |
+| 用户ID | 角色 | 权限级别 | 可执行操作 | 说明 |
+|--------|------|----------|------------|------|
+| 1 | ADMIN（管理员） | RESTRICTED（绝密） | 全部操作 | 可访问所有文档，可创建/编辑/删除/发布/管理分类和权限 |
+| 2 | EDITOR（编辑者） | INTERNAL（内部） | 查看/创建/编辑/发布 | 仅可访问公开和内部级别文档，不可删除和管理权限 |
 
 > 当前版本通过请求头 `X-User-Id` 传递用户身份，后续可扩展为 JWT/OAuth2 认证。
 
 ## 题目内容
 
 ```
-你现在是一个企业级 Java 后端架构师。 
+你现在是一个企业级 Java 后端架构师。
 
-我要开发一个【内部知识库系统】（Internal Knowledge Base），用于公司内部技术文档、运维手册、规范制度。 
+我要开发一个【内部知识库系统】（Internal Knowledge Base），用于公司内部技术文档、运维手册、规范制度。
 
-技术约束： 
-- Java 17 
-- Spring Boot 3.x 
-- 单体架构，但模块解耦 
-- 本地部署优先 
-- RESTful API 
-- MySQL 作为主数据库 
-- 向量数据库作为独立组件（抽象接口，不强绑定实现） 
-- 后续可扩展权限和 AI 模型 
+技术约束：
+- Java 17
+- Spring Boot 3.x
+- 单体架构，但模块解耦
+- 本地部署优先
+- RESTful API
+- MySQL 作为主数据库
+- 向量数据库作为独立组件（抽象接口，不强绑定实现）
+- 后续可扩展权限和 AI 模型
 
-架构要求： 
-- 模块化 package 设计 
-- 权限前置（检索阶段过滤） 
-- RAG（检索增强生成）标准流程 
-- 所有 AI / 向量能力使用接口抽象，禁止写死实现 
+架构要求：
+- 模块化 package 设计
+- 权限前置（检索阶段过滤）
+- RAG（检索增强生成）标准流程
+- 所有 AI / 向量能力使用接口抽象，禁止写死实现
 
 请在后续生成的所有代码中遵守以上约束。
 ```
@@ -110,93 +113,146 @@ API 接口列表：
 企业内部知识库系统，支持技术文档、运维手册、规范制度的统一管理与智能检索。
 
 核心能力：
-- **RAG 检索增强生成**：Query → Embedding → 向量检索 → 上下文组装 → LLM 生成
+- **RAG 检索增强生成**：Query → Embedding → 向量检索 → 重排序 → 上下文组装 → LLM 生成
 - **权限前置过滤**：在向量检索阶段即注入权限条件，非查后过滤
-- **AI 能力全接口抽象**：EmbeddingService / LlmService / VectorStore / DocumentChunker 均为 SPI 接口，通过配置切换实现
+- **AI 能力全接口抽象**：EmbeddingService / LlmService / VectorStore / DocumentChunker / ResultReranker 均为 SPI 接口，通过配置切换实现
+- **Maven 多模块架构**：SPI 接口、默认实现、各 Provider 实现完全分离，可独立编译和替换
 
 ## 技术栈
 
 - Java 17 + Spring Boot 3.2
-- MyBatis-Plus + MySQL
-- 向量数据库（抽象接口，默认内存实现）
+- MyBatis-Plus 3.5.9 + MySQL
+- 向量数据库（抽象接口，默认内存实现，可切换 Milvus/PGVector）
+- SpringDoc OpenAPI（Swagger UI）
+- Spring Boot Actuator + Micrometer + Prometheus
+- Caffeine 缓存
 - Lombok + MapStruct + Hutool
 
-## 项目结构
+## 项目结构（Maven 多模块）
 
 ```
 label-02519/
 ├── .gitignore
 ├── README.md
 ├── docker-compose.yml
-└── backend/                              # 后端服务
-    ├── pom.xml
-    ├── Dockerfile
+└── backend/                                    # 后端服务（Maven 多模块）
+    ├── pom.xml                                 # 父 POM（模块编排 + 依赖管理）
+    ├── Dockerfile                              # 多模块 Docker 构建
     ├── .dockerignore
-    └── src/main/
-        ├── resources/
-        │   ├── application.yml           # 应用配置
-        │   └── schema.sql                # 数据库初始化脚本
-        └── java/com/company/kb/
-            ├── KnowledgeBaseApplication.java
-            ├── common/                   # 公共模块
-            │   ├── config/
-            │   │   └── MybatisPlusConfig.java
-            │   ├── enums/
-            │   │   ├── DocStatus.java
-            │   │   └── PermissionLevel.java
-            │   ├── exception/
-            │   │   ├── BizException.java
-            │   │   └── GlobalExceptionHandler.java
-            │   └── result/
-            │       └── R.java
-            ├── document/                 # 文档模块（CRUD + 向量索引）
-            │   ├── controller/
-            │   │   └── DocumentController.java
-            │   ├── service/
-            │   │   └── DocumentService.java
-            │   ├── mapper/
-            │   │   └── DocumentMapper.java
-            │   ├── entity/
-            │   │   └── Document.java
-            │   └── dto/
-            │       ├── DocumentRequest.java
-            │       └── DocumentVO.java
-            ├── category/                 # 分类模块（树形结构）
-            │   ├── controller/
-            │   │   └── CategoryController.java
-            │   ├── service/
-            │   │   └── CategoryService.java
-            │   ├── mapper/
-            │   │   └── CategoryMapper.java
-            │   └── entity/
-            │       └── Category.java
-            ├── permission/               # 权限模块（前置过滤）
-            │   ├── service/
-            │   │   └── PermissionService.java
-            │   ├── mapper/
-            │   │   └── PermissionMapper.java
-            │   └── entity/
-            │       └── UserPermission.java
-            ├── search/                   # 搜索模块（统一检索入口）
-            │   ├── controller/
-            │   │   └── SearchController.java
-            │   ├── service/
-            │   │   └── SearchService.java
-            │   └── dto/
-            │       ├── SearchRequest.java
-            │       └── SearchResponse.java
-            └── ai/                       # AI 能力层
-                ├── spi/                  # 抽象接口
-                │   ├── EmbeddingService.java
-                │   ├── LlmService.java
-                │   ├── VectorStore.java
-                │   ├── VectorSearchResult.java
-                │   └── DocumentChunker.java
-                ├── rag/                  # RAG 流程编排
-                │   ├── RagPipeline.java
-                │   └── RagResult.java
-                └── config/              # 默认实现
-                    └── AiDefaultConfig.java
+    │
+    ├── kb-spi/                                 # ① SPI 接口模块（零外部依赖）
+    │   ├── pom.xml
+    │   └── src/main/java/com/company/kb/ai/spi/
+    │       ├── EmbeddingService.java           # Embedding 抽象接口
+    │       ├── LlmService.java                 # LLM 抽象接口（含流式/Token估算）
+    │       ├── VectorStore.java                # 向量库抽象接口（含生命周期）
+    │       ├── VectorSearchResult.java         # 检索结果
+    │       ├── DocumentChunker.java            # 文档分块抽象接口
+    │       ├── ResultReranker.java             # 重排序抽象接口
+    │       └── RetryHelper.java                # 重试工具（指数退避）
+    │
+    ├── kb-ai-default/                          # ② 默认实现模块（开发测试用）
+    │   ├── pom.xml
+    │   └── src/
+    │       ├── main/java/com/company/kb/ai/
+    │       │   ├── defaults/
+    │       │   │   ├── DefaultEmbeddingService.java    # 伪 Embedding（哈希向量）
+    │       │   │   ├── DefaultLlmService.java          # 回显 LLM
+    │       │   │   ├── DefaultDocumentChunker.java      # 固定长度分块
+    │       │   │   ├── SemanticDocumentChunker.java     # 语义分块（段落/标题边界）
+    │       │   │   ├── DefaultResultReranker.java       # 关键词+向量混合重排序
+    │       │   │   └── InMemoryVectorStore.java         # 内存向量库
+    │       │   └── config/
+    │       │       └── AiDefaultConfig.java             # 默认实现自动装配
+    │       └── test/                                    # 23 个单元测试
+    │
+    ├── kb-ai-openai/                           # ③ OpenAI Provider 模块
+    │   ├── pom.xml
+    │   └── src/main/java/com/company/kb/ai/provider/openai/
+    │       ├── OpenAiProviderConfig.java        # 配置（@ConditionalOnProperty）
+    │       ├── OpenAiEmbeddingService.java      # OpenAI Embedding（含重试）
+    │       └── OpenAiLlmService.java            # OpenAI Chat（含重试/流式/Token计数）
+    │
+    ├── kb-ai-ollama/                           # ④ Ollama Provider 模块
+    │   ├── pom.xml
+    │   └── src/main/java/com/company/kb/ai/provider/ollama/
+    │       ├── OllamaProviderConfig.java        # 配置
+    │       ├── OllamaEmbeddingService.java      # Ollama Embedding
+    │       └── OllamaLlmService.java            # Ollama Chat
+    │
+    └── kb-app/                                 # ⑤ 主应用模块
+        ├── pom.xml
+        └── src/
+            ├── main/
+            │   ├── resources/
+            │   │   ├── application.yml
+            │   │   └── schema.sql
+            │   └── java/com/company/kb/
+            │       ├── KnowledgeBaseApplication.java
+            │       ├── common/                         # 公共模块
+            │       │   ├── config/                     # MybatisPlus/OpenAPI/Cache/Async/限流/指标
+            │       │   ├── enums/                      # DocStatus/PermissionLevel
+            │       │   ├── exception/                  # BizException/GlobalExceptionHandler
+            │       │   ├── result/                     # R<T> 统一响应
+            │       │   └── security/                   # XSS过滤/SQL注入检测/数据脱敏
+            │       ├── document/                       # 文档模块（CRUD + 缓存 + 异步索引）
+            │       ├── category/                       # 分类模块（树形结构 + 缓存）
+            │       ├── permission/                     # 权限模块（RBAC + 前置过滤）
+            │       ├── search/                         # 搜索模块（统一检索入口）
+            │       └── ai/
+            │           ├── rag/                        # RAG 流程编排（含重排序）
+            │           └── provider/
+            │               ├── milvus/                 # Milvus 适配模板
+            │               └── pgvector/               # PGVector 完整实现
+            └── test/                                   # 61 个测试
+                └── java/com/company/kb/
+                    ├── document/service/               # DocumentService 10 个用例
+                    ├── document/controller/             # MockMvc 7 个用例
+                    ├── category/service/                # CategoryService 6 个用例
+                    ├── permission/service/              # PermissionService 8 个用例
+                    ├── search/service/                  # SearchService 2 个用例
+                    ├── ai/rag/                          # RagPipeline 3 个用例
+                    ├── common/exception/                # GlobalExceptionHandler 3 个用例
+                    ├── common/security/                 # XSS/SQL注入/脱敏 19 个用例
+                    └── integration/                     # RAG 全流程集成 3 个用例
+```
+
+## 多模块依赖关系
+
+```
+kb-spi（纯接口，零依赖）
+  ↑
+  ├── kb-ai-default（默认实现）
+  ├── kb-ai-openai（OpenAI 实现）
+  └── kb-ai-ollama（Ollama 实现）
+        ↑
+        └── kb-app（主应用，按需引入 Provider）
+```
+
+切换 AI Provider 只需修改 `application.yml`，无需改代码：
+
+```yaml
+# 使用 OpenAI
+kb.ai:
+  embedding-provider: openai
+  llm-provider: openai
+  openai:
+    api-key: sk-xxx
+    base-url: https://api.openai.com/v1
+
+# 使用 Ollama（本地部署）
+kb.ai:
+  embedding-provider: ollama
+  llm-provider: ollama
+  ollama:
+    base-url: http://localhost:11434
+
+# 使用 PGVector 替代内存向量库
+kb.vector:
+  store-type: pgvector
+  pgvector:
+    table-name: kb_vectors
+    dimension: 1536
 ```
 
 ## 自测流程
@@ -209,98 +265,85 @@ label-02519/
 docker compose up -d --build
 ```
 
-MySQL 会自动初始化数据库和表结构（执行 `schema.sql`），后端服务等待 MySQL 就绪后自动启动。
+预期：容器启动成功，输出 `Creating kb-mysql ... done` 和 `Creating kb-backend ... done`
 
-验证启动成功：
+### 2. 等待服务就绪
 
 ```bash
-docker logs kb-backend
+sleep 30 && docker logs kb-backend 2>&1 | tail -5
 ```
 
-看到 `Started KnowledgeBaseApplication` 即表示启动完成。
+预期：日志包含 `Started KnowledgeBaseApplication`
 
-> 如需清除数据重建：`docker compose down -v && docker compose up -d --build`
-
-### 2. 创建分类（可选，schema.sql 已含初始数据）
+### 3. 健康检查
 
 ```bash
-curl -X POST http://localhost:8080/api/categories \
-  -H "Content-Type: application/json" \
-  -d '{"name":"测试分类","parentId":0,"sortOrder":99}'
+curl -s http://localhost:8080/api/actuator/health
 ```
 
-### 3. 创建文档
+预期：`{"status":"UP"}`
+
+### 4. 查看分类树
 
 ```bash
-curl -X POST http://localhost:8080/api/documents \
-  -H "Content-Type: application/json" \
-  -H "X-User-Id: 1" \
-  -d '{
-    "title": "Spring Boot 部署指南",
-    "content": "## 部署步骤\n1. 打包：mvn clean package\n2. 上传 jar 到服务器\n3. 执行 java -jar xxx.jar\n\n## 注意事项\n- 确保 JDK 17 已安装\n- 配置好数据库连接",
-    "summary": "Spring Boot 应用部署流程",
-    "categoryId": 1,
-    "permissionLevel": "INTERNAL",
-    "tags": ["spring-boot","部署","运维"]
-  }'
+curl -s http://localhost:8080/api/categories/tree
 ```
 
-返回示例：`{"code":200,"message":"success","data":1234567890}`，其中 `data` 的值就是文档 ID，后续步骤中需要用这个实际数字替换 URL 中的 `{docId}`。
+预期：返回 3 个顶级分类（技术文档、运维手册、规范制度）
 
-### 4. 发布并索引文档
-
-> ⚠️ 将下方 URL 中的 `{docId}` 替换为第 3 步返回的实际文档 ID（纯数字）
+### 5. 创建文档
 
 ```bash
-# 示例：假设第 3 步返回的 data 为 1234567890
-curl -X POST http://localhost:8080/api/documents/1234567890/publish \
-  -H "X-User-Id: 1"
-```
-
-### 5. 查询文档列表（权限过滤验证）
-
-管理员（userId=1，绝密级别）可看到所有文档：
-
-```bash
-curl http://localhost:8080/api/documents?page=1&size=10 \
-  -H "X-User-Id: 1"
-```
-
-普通用户（userId=2，内部级别）只能看到公开和内部文档：
-
-```bash
-curl http://localhost:8080/api/documents?page=1&size=10 \
-  -H "X-User-Id: 2"
-```
-
-### 6. RAG 智能问答
-
-```bash
-curl -X POST http://localhost:8080/api/search \
+DOC_ID=$(curl -s -X POST http://localhost:8080/api/documents \
   -H "Content-Type: application/json" \
   -H "X-User-Id: 1" \
-  -d '{"query":"Spring Boot 怎么部署？","useAi":true}'
+  -d '{"title":"Spring Boot 部署指南","content":"## 部署步骤\n1. 打包 mvn package\n2. 执行 java -jar","summary":"部署流程","categoryId":1,"permissionLevel":"INTERNAL","tags":["部署"]}' | grep -o '"data":[0-9]*' | cut -d: -f2) && echo "文档ID: $DOC_ID"
 ```
 
-预期返回 `answer`（LLM 生成的回答）和 `sources`（引用来源列表）。
+预期：输出 `文档ID: <数字>`，如 `文档ID: 1893456789012345678`
 
-> 默认使用内存向量库 + 伪 Embedding + 回显 LLM，可直接跑通全流程验证架构正确性。接入真实模型后替换 `application.yml` 中的 provider 配置即可。
-
-### 7. 纯向量检索（不走 LLM）
+### 6. 发布文档
 
 ```bash
-curl -X POST http://localhost:8080/api/search \
+curl -s -X POST "http://localhost:8080/api/documents/${DOC_ID}/publish" -H "X-User-Id: 1"
+```
+
+预期：`{"code":200,"message":"success"}`
+
+### 7. RAG 智能问答
+
+```bash
+curl -s -X POST http://localhost:8080/api/search \
+  -H "Content-Type: application/json" \
+  -H "X-User-Id: 1" \
+  -d '{"query":"怎么部署？","useAi":true}'
+```
+
+预期：返回 JSON 包含 `answer`（LLM 回答）和 `sources`（引用来源）
+
+### 8. 纯向量检索
+
+```bash
+curl -s -X POST http://localhost:8080/api/search \
   -H "Content-Type: application/json" \
   -H "X-User-Id: 1" \
   -d '{"query":"部署","useAi":false}'
 ```
 
-### 8. 删除文档（含向量索引清理）
+预期：返回 JSON 包含 `hits` 列表，每项有 `documentId`、`snippet`、`score`
 
-> ⚠️ 将下方 URL 中的 `{docId}` 替换为第 3 步返回的实际文档 ID（纯数字）
+### 9. 权限验证
 
 ```bash
-# 示例：假设文档 ID 为 1234567890
-curl -X DELETE http://localhost:8080/api/documents/1234567890 \
-  -H "X-User-Id: 1"
+curl -s "http://localhost:8080/api/documents?page=1&size=10" -H "X-User-Id: 1"
 ```
+
+预期：返回文档列表，`total` >= 1
+
+### 10. 清理服务
+
+```bash
+docker compose down -v
+```
+
+预期：容器和数据卷清理完成
