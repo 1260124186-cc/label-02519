@@ -6,6 +6,9 @@ COPY kb-ai-default/pom.xml kb-ai-default/pom.xml
 COPY kb-ai-openai/pom.xml kb-ai-openai/pom.xml
 COPY kb-ai-ollama/pom.xml kb-ai-ollama/pom.xml
 COPY kb-app/pom.xml kb-app/pom.xml
+COPY kb-vector-qdrant/pom.xml kb-vector-qdrant/pom.xml
+COPY kb-vector-milvus/pom.xml kb-vector-milvus/pom.xml
+COPY kb-vector-pgvector/pom.xml kb-vector-pgvector/pom.xml
 RUN mvn dependency:go-offline -B -pl kb-app -am
 COPY kb-spi/src kb-spi/src
 COPY kb-ai-default/src kb-ai-default/src

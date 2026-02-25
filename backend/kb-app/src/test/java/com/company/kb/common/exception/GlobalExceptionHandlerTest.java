@@ -40,6 +40,6 @@ class GlobalExceptionHandlerTest {
     void handleException() {
         R<Void> result = handler.handleException(new RuntimeException("test"));
         assertEquals(500, result.getCode());
-        assertEquals("系统内部错误", result.getMessage());
+        assertEquals("服务器处理请求时发生错误，请稍后重试或联系管理员", result.getMessage());
     }
 }

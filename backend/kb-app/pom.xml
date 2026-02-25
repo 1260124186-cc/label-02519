@@ -24,7 +24,8 @@
             <groupId>com.company</groupId>
             <artifactId>kb-ai-default</artifactId>
         </dependency>
-        <!-- 按需引入 Provider：注释掉不需要的 -->
+
+        <!-- AI Provider（按需引入，注释掉不需要的） -->
         <dependency>
             <groupId>com.company</groupId>
             <artifactId>kb-ai-openai</artifactId>
@@ -33,6 +34,22 @@
             <groupId>com.company</groupId>
             <artifactId>kb-ai-ollama</artifactId>
         </dependency>
+
+        <!-- Vector Store（按需引入，注释掉不需要的） -->
+        <dependency>
+            <groupId>com.company</groupId>
+            <artifactId>kb-vector-qdrant</artifactId>
+        </dependency>
+        <!--
+        <dependency>
+            <groupId>com.company</groupId>
+            <artifactId>kb-vector-milvus</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.company</groupId>
+            <artifactId>kb-vector-pgvector</artifactId>
+        </dependency>
+        -->
 
         <!-- Spring Boot -->
         <dependency>

@@ -33,4 +33,19 @@ public class DefaultEmbeddingService implements EmbeddingService {
     public int dimension() {
         return DIM;
     }
+
+    @Override
+    public String getModelName() {
+        return "default";
+    }
+
+    @Override
+    public ModelInfo getModelInfo() {
+        return ModelInfo.of("default-hash-embedding", DIM, -1, "local");
+    }
+
+    @Override
+    public boolean isAvailable() {
+        return true;
+    }
 }

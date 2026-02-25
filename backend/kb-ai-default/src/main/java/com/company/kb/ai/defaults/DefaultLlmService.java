@@ -31,4 +31,19 @@ public class DefaultLlmService implements LlmService {
         }
         return sb.toString();
     }
+
+    @Override
+    public String getModelName() {
+        return "default";
+    }
+
+    @Override
+    public int getMaxContextLength() {
+        return 4096;
+    }
+
+    @Override
+    public boolean isAvailable() {
+        return true;
+    }
 }

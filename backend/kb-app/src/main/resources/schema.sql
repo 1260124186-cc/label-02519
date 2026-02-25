@@ -2,6 +2,9 @@
 -- 内部知识库系统 - 数据库初始化脚本
 -- ============================================
 
+SET NAMES utf8mb4;
+SET CHARACTER SET utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS knowledge_base
     DEFAULT CHARACTER SET utf8mb4
     DEFAULT COLLATE utf8mb4_unicode_ci;
@@ -63,7 +66,7 @@ CREATE TABLE IF NOT EXISTS kb_user_permission (
 -- ============================================
 
 -- 默认分类
-INSERT INTO kb_category (id, name, parent_id, sort_order, description) VALUES
+INSERT IGNORE INTO kb_category (id, name, parent_id, sort_order, description) VALUES
 (1, '技术文档', 0, 1, '技术相关文档'),
 (2, '运维手册', 0, 2, '运维操作手册'),
 (3, '规范制度', 0, 3, '公司规范和制度'),
@@ -73,9 +76,9 @@ INSERT INTO kb_category (id, name, parent_id, sort_order, description) VALUES
 (7, '监控告警', 2, 2, '监控和告警文档');
 
 -- 默认管理员权限（userId=1 拥有最高权限）
-INSERT INTO kb_user_permission (id, user_id, role, max_level, allowed_categories) VALUES
+INSERT IGNORE INTO kb_user_permission (id, user_id, role, max_level, allowed_categories) VALUES
 (1, 1, 2, 3, NULL);
 
 -- 默认普通用户权限（userId=2 内部级别，编辑者角色）
-INSERT INTO kb_user_permission (id, user_id, role, max_level, allowed_categories) VALUES
+INSERT IGNORE INTO kb_user_permission (id, user_id, role, max_level, allowed_categories) VALUES
 (2, 2, 1, 1, NULL);

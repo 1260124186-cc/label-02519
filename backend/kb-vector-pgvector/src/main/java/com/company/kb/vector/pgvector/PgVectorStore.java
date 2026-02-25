@@ -1,4 +1,4 @@
-package com.company.kb.ai.provider.pgvector;
+package com.company.kb.vector.pgvector;
 
 import com.company.kb.ai.spi.VectorSearchResult;
 import com.company.kb.ai.spi.VectorStore;
@@ -30,6 +30,8 @@ import java.util.*;
  * CREATE INDEX IF NOT EXISTS idx_kb_vectors_embedding ON kb_vectors USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
  * CREATE INDEX IF NOT EXISTS idx_kb_vectors_doc_id ON kb_vectors ((metadata->>'document_id'));
  * </pre>
+ *
+ * @see <a href="https://github.com/pgvector/pgvector">pgvector GitHub</a>
  */
 @Slf4j
 public class PgVectorStore implements VectorStore {
@@ -100,7 +102,6 @@ public class PgVectorStore implements VectorStore {
                 ps.setString(2, vectorToString(vectors.get(i)));
                 ps.setString(3, objectMapper.writeValueAsString(metadataList.get(i)));
                 ps.addBatch();
-                // 每 500 条执行一次批量提交
                 if ((i + 1) % 500 == 0) {
                     ps.executeBatch();
                 }
@@ -117,7 +118,6 @@ public class PgVectorStore implements VectorStore {
     @Override
     public List<VectorSearchResult> search(float[] queryVector, int topK, double scoreThreshold,
                                             Map<String, Object> metadataFilter) {
-        // 构建 WHERE 条件
         StringBuilder where = new StringBuilder("WHERE 1=1");
         if (metadataFilter != null) {
             if (metadataFilter.containsKey("max_permission_level")) {
@@ -217,6 +217,16 @@ public class PgVectorStore implements VectorStore {
         } catch (SQLException e) {
             return -1;
         }
+    }
+
+    @Override
+    public int dimension() {
+        return dimension;
+    }
+
+    @Override
+    public String getType() {
+        return "pgvector";
     }
 
     @Override

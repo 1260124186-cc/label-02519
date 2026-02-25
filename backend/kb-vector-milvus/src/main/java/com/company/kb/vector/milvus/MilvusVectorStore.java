@@ -1,4 +1,4 @@
-package com.company.kb.ai.provider.milvus;
+package com.company.kb.vector.milvus;
 
 import com.company.kb.ai.spi.VectorSearchResult;
 import com.company.kb.ai.spi.VectorStore;
@@ -8,7 +8,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Milvus 向量数据库适配实现（模板）
+ * Milvus 向量数据库适配实现
+ * <p>
+ * Milvus 是一个开源的向量数据库，支持：
+ * - 多种索引类型（IVF_FLAT, IVF_SQ8, HNSW 等）
+ * - 分布式部署
+ * - 高性能检索
  * <p>
  * 接入 Milvus 时需引入 milvus-sdk-java 依赖并实现以下方法。
  * 本类提供完整的接口骨架和连接生命周期管理。
@@ -21,6 +26,8 @@ import java.util.Map;
  *   &lt;version&gt;2.3.4&lt;/version&gt;
  * &lt;/dependency&gt;
  * </pre>
+ *
+ * @see <a href="https://milvus.io/docs">Milvus Documentation</a>
  */
 @Slf4j
 public class MilvusVectorStore implements VectorStore {
@@ -28,12 +35,14 @@ public class MilvusVectorStore implements VectorStore {
     private final String host;
     private final int port;
     private final String collectionName;
+    private final int dimension;
     // private MilvusServiceClient client; // 取消注释并引入 SDK
 
-    public MilvusVectorStore(String host, int port, String collectionName) {
+    public MilvusVectorStore(String host, int port, String collectionName, int dimension) {
         this.host = host;
         this.port = port;
         this.collectionName = collectionName;
+        this.dimension = dimension;
     }
 
     @Override
@@ -111,6 +120,16 @@ public class MilvusVectorStore implements VectorStore {
     public long count() {
         // return client.getCollectionStatistics(...)
         return -1;
+    }
+
+    @Override
+    public int dimension() {
+        return dimension;
+    }
+
+    @Override
+    public String getType() {
+        return "milvus";
     }
 
     @Override

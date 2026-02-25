@@ -18,6 +18,7 @@ public class SearchRequest {
     @Schema(description = "是否使用 AI 生成回答（RAG 模式），false 则仅返回向量检索结果", defaultValue = "true")
     private boolean useAi = true;
 
+    @jakarta.validation.constraints.Min(value = 0, message = "topK 不能为负数")
     @Schema(description = "返回结果数量，不传则使用系统默认值", example = "5")
     private Integer topK;
 }

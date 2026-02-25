@@ -100,4 +100,44 @@ public class InMemoryVectorStore implements VectorStore {
     public long count() {
         return vectors.size();
     }
+
+    @Override
+    public String getType() {
+        return "memory";
+    }
+
+    @Override
+    public VectorSearchResult getById(String id) {
+        if (!vectors.containsKey(id)) {
+            return null;
+        }
+        Map<String, Object> meta = metadata.get(id);
+        return VectorSearchResult.builder()
+                .id(id)
+                .score(1.0)
+                .metadata(meta)
+                .content((String) meta.get("content"))
+                .build();
+    }
+
+    @Override
+    public int dimension() {
+        if (vectors.isEmpty()) {
+            return -1;
+        }
+        return vectors.values().iterator().next().length;
+    }
+
+    @Override
+    public IndexInfo getIndexInfo() {
+        return new IndexInfo("memory", count(), dimension(), "COSINE");
+    }
+
+    /**
+     * 清空所有数据（测试用）
+     */
+    public void clear() {
+        vectors.clear();
+        metadata.clear();
+    }
 }

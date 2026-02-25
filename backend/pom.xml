@@ -19,15 +19,25 @@
     <description>企业内部知识库系统 - Maven 多模块父工程</description>
 
     <modules>
+        <!-- 核心模块 -->
         <module>kb-spi</module>
+        <module>kb-app</module>
+
+        <!-- AI Provider 模块（按需引入） -->
         <module>kb-ai-default</module>
         <module>kb-ai-openai</module>
         <module>kb-ai-ollama</module>
-        <module>kb-app</module>
+
+        <!-- Vector Store 模块（按需引入） -->
+        <module>kb-vector-qdrant</module>
+        <module>kb-vector-milvus</module>
+        <module>kb-vector-pgvector</module>
     </modules>
 
     <properties>
         <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <mybatis-plus.version>3.5.9</mybatis-plus.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
         <hutool.version>5.8.25</hutool.version>
@@ -54,6 +64,23 @@
             <dependency>
                 <groupId>com.company</groupId>
                 <artifactId>kb-ai-ollama</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <!-- Vector Store 模块 -->
+            <dependency>
+                <groupId>com.company</groupId>
+                <artifactId>kb-vector-qdrant</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.company</groupId>
+                <artifactId>kb-vector-milvus</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.company</groupId>
+                <artifactId>kb-vector-pgvector</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
