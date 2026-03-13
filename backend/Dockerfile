@@ -19,6 +19,9 @@ RUN mvn clean package -DskipTests -B -pl kb-app -am
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app
+RUN apt-get update && apt-get install -y netcat-openbsd && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/kb-app/target/*.jar app.jar
+COPY wait-for-mysql.sh wait-for-mysql.sh
+RUN chmod +x wait-for-mysql.sh
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["./wait-for-mysql.sh"]
