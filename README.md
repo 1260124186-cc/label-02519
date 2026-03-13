@@ -10,7 +10,7 @@
 docker-compose up -d --build
 ```
 
-MySQL 会自动初始化数据库和表结构，后端服务等待 MySQL 就绪后自动启动。
+MySQL 会自动初始化数据库和表结构，后端服务内置 wait-for-mysql 脚本，会等待 MySQL 完全就绪后再启动 Spring Boot 应用。
 
 停止服务：
 
@@ -137,7 +137,8 @@ label-02519/
 ├── docker-compose.yml
 └── backend/                                    # 后端服务（Maven 多模块）
     ├── pom.xml                                 # 父 POM（模块编排 + 依赖管理）
-    ├── Dockerfile                              # 多模块 Docker 构建
+    ├── Dockerfile                              # 多模块 Docker 构建（含 wait-for-mysql）
+    ├── wait-for-mysql.sh                       # MySQL 就绪等待脚本
     ├── .dockerignore
     │
     ├── kb-spi/                                 # ① SPI 接口模块（零外部依赖）
@@ -265,15 +266,15 @@ kb.vector:
 docker compose up -d --build
 ```
 
-预期：容器启动成功，输出 `Creating kb-mysql ... done` 和 `Creating kb-backend ... done`
+预期：容器构建并启动成功，MySQL 健康检查通过后 backend 自动启动
 
 ### 2. 等待服务就绪
 
 ```bash
-sleep 30 && docker logs kb-backend 2>&1 | tail -5
+docker compose logs -f backend
 ```
 
-预期：日志包含 `Started KnowledgeBaseApplication`
+预期：日志输出 `Started KnowledgeBaseApplication`，按 `Ctrl+C` 退出日志跟踪
 
 ### 3. 健康检查
 
@@ -286,10 +287,10 @@ curl -s http://localhost:8080/api/actuator/health
 ### 4. 查看分类树
 
 ```bash
-curl -s http://localhost:8080/api/categories/tree
+curl -s http://localhost:8080/api/categories/tree -H "X-User-Id: 1"
 ```
 
-预期：返回 3 个顶级分类（技术文档、运维手册、规范制度）
+预期：返回 3 个顶级分类（技术文档、运维手册、规范制度）及其子分类
 
 ### 5. 创建文档
 
@@ -303,6 +304,8 @@ DOC_ID=$(curl -s -X POST http://localhost:8080/api/documents \
 预期：输出 `文档ID: <数字>`，如 `文档ID: 1893456789012345678`
 
 ### 6. 发布文档
+
+⚠️ 将下方 `${DOC_ID}` 替换为上一步返回的实际数字 ID
 
 ```bash
 curl -s -X POST "http://localhost:8080/api/documents/${DOC_ID}/publish" -H "X-User-Id: 1"
@@ -332,15 +335,36 @@ curl -s -X POST http://localhost:8080/api/search \
 
 预期：返回 JSON 包含 `hits` 列表，每项有 `documentId`、`snippet`、`score`
 
-### 9. 权限验证
+### 9. 权限验证 — 管理员 vs 普通用户
 
 ```bash
+# 管理员（userId=1）查看文档
 curl -s "http://localhost:8080/api/documents?page=1&size=10" -H "X-User-Id: 1"
+
+# 普通用户（userId=2）查看文档
+curl -s "http://localhost:8080/api/documents?page=1&size=10" -H "X-User-Id: 2"
 ```
 
-预期：返回文档列表，`total` >= 1
+预期：两个用户都能看到 INTERNAL 级别文档；如果创建了 RESTRICTED 级别文档，普通用户看不到
 
-### 10. 清理服务
+### 10. RBAC 操作权限验证
+
+```bash
+# 普通用户尝试删除文档（应被拒绝）
+curl -s -X DELETE "http://localhost:8080/api/documents/${DOC_ID}" -H "X-User-Id: 2"
+```
+
+预期：返回 403，`"message":"无权执行此操作: DELETE"`
+
+### 11. 删除文档
+
+```bash
+curl -s -X DELETE "http://localhost:8080/api/documents/${DOC_ID}" -H "X-User-Id: 1"
+```
+
+预期：`{"code":200,"message":"success"}`
+
+### 12. 清理服务
 
 ```bash
 docker compose down -v
