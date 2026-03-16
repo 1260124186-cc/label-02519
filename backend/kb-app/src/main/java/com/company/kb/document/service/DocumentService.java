@@ -80,6 +80,7 @@ public class DocumentService {
     /**
      * 发布并异步索引文档
      */
+    @CacheEvict(value = "document", key = "#docId")
     public void publishAndIndex(Long docId, Long userId) {
         Document doc = documentMapper.selectById(docId);
         if (doc == null) throw new BizException(404, "文档不存在");

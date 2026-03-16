@@ -97,6 +97,12 @@ public class DocumentController {
             @Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") int page,
             @Parameter(description = "每页数量", example = "10") @RequestParam(defaultValue = "10") int size,
             @Parameter(description = "用户ID", required = true, example = "1") @RequestHeader("X-User-Id") Long userId) {
+        if (page < 1) {
+            throw new com.company.kb.common.exception.BizException(400, "页码必须大于等于1");
+        }
+        if (size < 1 || size > 100) {
+            throw new com.company.kb.common.exception.BizException(400, "每页数量必须在1-100之间");
+        }
         return R.ok(documentService.listWithPermission(userId, page, size));
     }
 

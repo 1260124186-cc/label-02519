@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 知识分类实体（树形结构）
@@ -35,4 +36,8 @@ public class Category {
 
     @TableLogic
     private Integer deleted;
+
+    /** 子分类列表（非数据库字段） */
+    @TableField(exist = false)
+    private List<Category> children;
 }
