@@ -319,7 +319,7 @@ curl -s -X POST "http://localhost:8080/api/documents/${DOC_ID}/publish" -H "X-Us
 curl -s -X POST http://localhost:8080/api/search \
   -H "Content-Type: application/json" \
   -H "X-User-Id: 1" \
-  -d '{"query":"怎么部署","useAi":true}'
+  -d '{"query":"deploy","useAi":true}'
 ```
 
 预期：返回 JSON 包含 `answer`（LLM 回答）和 `sources`（引用来源）
@@ -330,7 +330,7 @@ curl -s -X POST http://localhost:8080/api/search \
 curl -s -X POST http://localhost:8080/api/search \
   -H "Content-Type: application/json" \
   -H "X-User-Id: 1" \
-  -d '{"query":"部署","useAi":false}'
+  -d '{"query":"deploy","useAi":false}'
 ```
 
 预期：返回 JSON 包含 `hits` 列表，每项有 `documentId`、`snippet`、`score`
