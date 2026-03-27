@@ -80,7 +80,7 @@ public class DocumentService {
     /**
      * 发布并异步索引文档
      */
-    @CacheEvict(value = "document", key = "#docId")
+    @CacheEvict(value = "document", allEntries = true)
     public void publishAndIndex(Long docId, Long userId) {
         Document doc = documentMapper.selectById(docId);
         if (doc == null) throw new BizException(404, "文档不存在");
@@ -145,7 +145,7 @@ public class DocumentService {
     /**
      * 文档详情（带缓存）
      */
-    @Cacheable(value = "document", key = "#docId", unless = "#result == null")
+    @Cacheable(value = "document", key = "#docId + ':' + #userId", unless = "#result == null")
     public DocumentVO getDetail(Long docId, Long userId) {
         Document doc = documentMapper.selectById(docId);
         if (doc == null) throw new BizException(404, "文档不存在");
@@ -161,7 +161,7 @@ public class DocumentService {
     /**
      * 删除文档（清除缓存 + 向量索引）
      */
-    @CacheEvict(value = "document", key = "#docId")
+    @CacheEvict(value = "document", allEntries = true)
     public void deleteDocument(Long docId, Long userId) {
         Document doc = documentMapper.selectById(docId);
         if (doc == null) throw new BizException(404, "文档不存在");
