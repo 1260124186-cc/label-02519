@@ -103,6 +103,7 @@ public class DocumentService {
      * 异步重建文档索引
      */
     @Async("indexExecutor")
+    @CacheEvict(value = "document", key = "#docId")
     public void asyncReindex(Long docId) {
         Document doc = documentMapper.selectById(docId);
         if (doc == null) return;
@@ -145,10 +146,8 @@ public class DocumentService {
     /**
      * 文档详情（带缓存）
      */
-    @Cacheable(value = "document", key = "#docId", unless = "#result == null")
     public DocumentVO getDetail(Long docId, Long userId) {
-        Document doc = documentMapper.selectById(docId);
-        if (doc == null) throw new BizException(404, "文档不存在");
+        Document doc = getDocumentById(docId);
 
         PermissionLevel maxLevel = permissionService.getMaxLevel(userId);
         if (doc.getPermissionLevel().getCode() > maxLevel.getCode()) {
@@ -156,6 +155,16 @@ public class DocumentService {
         }
 
         return toVO(doc);
+    }
+
+    /**
+     * 获取文档（带缓存）
+     */
+    @Cacheable(value = "document", key = "#docId", unless = "#result == null")
+    public Document getDocumentById(Long docId) {
+        Document doc = documentMapper.selectById(docId);
+        if (doc == null) throw new BizException(404, "文档不存在");
+        return doc;
     }
 
     /**
